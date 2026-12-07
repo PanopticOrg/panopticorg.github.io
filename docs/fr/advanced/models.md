@@ -40,6 +40,47 @@ Afin de pouvoir tester ces différents modèles, il faut générer les vecteurs 
 
 La première fois qu'un modèle est utilisé, il est téléchargé depuis [Hugging Face](https://huggingface.co/), ce qui peut prendre un peu de temps selon sa taille.
 
+## Utiliser un modèle distant via une API
+
+Plutôt que de calculer les vecteurs sur sa propre machine, le plugin de similarité peut les demander à un serveur d'embeddings, en local ou sur une autre machine (par exemple un serveur équipé d'une carte graphique). Cela permet d'utiliser des modèles trop lourds pour son ordinateur, ou des modèles qui ne font pas partie de la liste ci-dessus.
+
+Les serveurs pris en charge sont [llama.cpp](https://github.com/ggml-org/llama.cpp) (`llama-server`, ainsi que les outils qui s'appuient dessus comme Unsloth Studio) et [vLLM](https://docs.vllm.ai/). Le serveur doit proposer la route `/v1/embeddings` et faire tourner un modèle d'embeddings capable de traiter à la fois des images et du texte.
+
+### Configurer l'API
+
+On se rend dans les paramètres (roue dentée) > Extensions > PanopticML, et on remplit les paramètres généraux :
+
+- `api_enabled` : à cocher pour activer l'API.
+- `api_url` : adresse du serveur, par exemple `http://127.0.0.1:8080`. Une adresse se terminant par `/v1` ou `/v1/embeddings` est aussi acceptée.
+- `api_key` : clé d'API si le serveur en demande une, sinon laisser vide.
+- `api_format` : `auto` détecte llama.cpp et utilise sinon le format vLLM. On peut forcer `llama.cpp` ou `vllm` si la détection se trompe.
+- `api_batch_size` : nombre d'images envoyées par requête (llama.cpp seulement, vLLM traite une image par requête).
+- `api_parallel_requests` : nombre de requêtes envoyées en même temps.
+
+On valide avec Appliquer, puis on clique sur "Test the embedding API". Le test vectorise un texte et une image : en cas de succès, il affiche le format détecté, le modèle utilisé et la dimension des vecteurs, sinon le message d'erreur du serveur.
+
+### Créer des vecteurs avec l'API
+
+- Dans Vecteurs > Ajouter un type de vecteur, on choisit la fonction `PanopticML.create_api_vector_type`.
+- `model` : nom du modèle tel que le serveur le connaît. Laissé vide, c'est le premier modèle proposé par le serveur qui est utilisé.
+- `image_size` : taille en pixels du plus grand côté des images envoyées (768 par défaut, proportions conservées). Une valeur plus grande garde plus de détails mais rend le calcul plus long.
+- `greyscale` : comme pour les autres modèles.
+- On confirme avec Créer.
+
+Ces vecteurs s'utilisent ensuite comme les autres, y compris pour la similarité textuelle : les textes recherchés sont eux aussi vectorisés par le serveur.
+
+!!! warning
+
+    Les images sont envoyées au serveur. Avec un serveur distant, elles quittent donc sa machine : à garder en tête pour les corpus sensibles.
+
+!!! note
+
+    Tant que l'API est désactivée, les vecteurs de ce type ne sont pas calculés, ni à la demande ni à l'import de nouvelles images. La recherche textuelle a aussi besoin du serveur pour vectoriser le texte recherché.
+
+!!! note
+
+    Les vecteurs d'un même type doivent tous venir du même modèle. Si l'on change le modèle chargé sur le serveur, mieux vaut créer un nouveau type de vecteurs.
+
 ## Utiliser les vecteurs
 
 Une fois généré, les nouveaux vecteurs ne sont pas utilisés par défaut, comme les autres vecteurs (CLIP par exemple) restent disponibles il faut choisir lorsque l'on execute une action quels vecteurs l'on souhaite utiliser.
