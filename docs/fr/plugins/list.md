@@ -8,6 +8,7 @@ Ci-dessous sont listés brièvement les plugins (autre que le plugin de similari
 - [PanopticText](https://github.com/PanopticOrg/PanopticText): Regroupe, compare, recherche et cartographie les images selon une propriété texte (OCR, transcription, légende...), voir [le détail ci-dessous](#panoptictext).
 - [PanopticMATCH](https://github.com/PanopticOrg/PanopticMatch): Pour chaque image d'un dossier, trouve l'image la plus similaire d'un autre dossier (par exemple pour retrouver l'original d'une image retouchée) : les vecteurs déjà calculés présélectionnent les candidats, puis les points d'intérêt (SIFT) concordants départagent. Les paires sont triées de la plus sûre à la moins sûre, voir la méthodologie [Trouver des doublons entre deux dossiers](../method/doublons_dossiers.md).
 - [PanopticPIMMI](https://github.com/PanopticOrg/PanopticPIMMI): Regroupe les images qui réutilisent un même contenu visuel (copies, recadrages, retouches) avec [PIMMI](https://medialab.sciencespo.fr/outils/pimmi/), l'outil du médialab de Sciences Po, voir [le détail ci-dessous](#panopticpimmi).
+- [PanopticGeo](https://github.com/PanopticOrg/PanopticGeo): Place les images sur une carte géographique dans la vue spatiale, à partir de coordonnées GPS stockées dans des propriétés ou lues dans les métadonnées (EXIF) des fichiers, voir [le détail ci-dessous](#panopticgeo).
 
 ## PanopticDescribe
 
@@ -82,3 +83,19 @@ Les réglages se font dans les paramètres du plugin, les principaux étant :
 !!! note
 
     Le calcul ne demande pas de vecteurs et tourne sur le processeur : compter quelques secondes pour quelques centaines d'images, davantage au premier lancement, le temps d'extraire les points SIFT.
+
+## PanopticGeo
+
+PanopticGeo crée, avec la fonction `geo_map` de la vue spatiale, une carte où chaque image est placée à sa position géographique, le nord en haut. Les coordonnées peuvent venir de trois sources (`source`) :
+
+- **deux propriétés nombre**, latitude et longitude en degrés décimaux,
+- **une propriété texte** contenant les deux, par exemple `48.8584, 2.2945`, `48,8584 2,2945`, `48°51'30"N 2°17'40"E` ou `POINT(2.2945 48.8584)` (format WKT, longitude en premier),
+- **le GPS des fichiers** : la position enregistrée par l'appareil photo dans les métadonnées EXIF des fichiers originaux (dossiers locaux uniquement). Elle est enregistrée dans les propriétés `gps_latitude` et `gps_longitude` du groupe "Geo", pour que les fichiers ne soient lus qu'une fois.
+
+Les images sans coordonnées valides sont laissées de côté et leur nombre est signalé. Les images prises exactement au même endroit sont disposées en petite spirale autour de ce point plutôt qu'empilées (`spread_duplicates`, écartement réglé par `duplicate_spacing`).
+
+La fonction `extract_gps` (bouton d'exécution) lit seulement la position GPS des images sélectionnées, en tâche de fond, pour pouvoir ensuite filtrer, trier ou exporter les images selon leur position.
+
+!!! note
+
+    La carte utilise la projection Web Mercator (celle d'OpenStreetMap), avec la même échelle sur les deux axes : les distances et les formes sont respectées. La vue spatiale n'affiche que les images, il n'y a pas de fond de carte.
